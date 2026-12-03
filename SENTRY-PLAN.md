@@ -47,4 +47,4 @@ Core engine (maze gen, port validation, accuracy scoring) lives in `src/core/` w
 - [x] 14. Redesign port validation so a maze is solvable (e.g., constrain entry ports to the maze path or make exit ports constrain movement) and verify win rate across seeds.
 - [x] 15. Fix Web Component double attachShadow in attributeChangedCallback/connectedCallback and add a regression test for attribute changes after mount.
 - [x] 16. Align input handling with README (add P for pause or fix docs) and make hint/optimalPath respect port walkability.
-- [ ] 17. Make computerSolve fail cleanly (bounded playback, clear won=false signal) and fix undo/win/timer recording so re-winning after undo is consistent.
+- [x] 17. Make computerSolve fail cleanly (bounded playback, clear won=false signal) and fix undo/win/timer recording so re-winning after undo is consistent.

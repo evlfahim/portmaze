@@ -94,6 +94,7 @@ export {
   loadBest,
   saveBest,
   recordRun,
+  revertRun,
   formatTime,
   type StorageAdapter,
   type BestRecord,

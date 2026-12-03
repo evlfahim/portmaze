@@ -11,6 +11,8 @@ export interface SolveResult {
   won: boolean;
   /** True when the solve ended because it hit maxSteps without winning. */
   truncated: boolean;
+  /** Why the solve ended. */
+  reason: 'won' | 'truncated' | 'loop' | 'stuck' | 'no-path';
 }
 
 const DIRS: Direction[] = ['N', 'E', 'S', 'W'];
@@ -25,12 +27,23 @@ export function computerSolve(maze: Maze, tiles: PortTile[], maxSteps = 500): So
   let state: GameState = createGame(maze, tiles);
   const path = optimalPathWithPorts(maze, tiles);
   const moves: Direction[] = [];
+  let reason: SolveResult['reason'] | null = null;
+  if (!path.length) {
+    return { moves, attempts: 0, correct: 0, won: false, truncated: false, reason: 'no-path' };
+  }
+  const visited = new Set<string>();
   let guard = 0;
 
   while (state.status !== 'won' && guard++ < maxSteps) {
-    const next = path[state.path.length];
+    const vkey = `${state.x},${state.y},${state.incoming ?? 'start'}`;
+    if (visited.has(vkey)) { reason = 'loop'; break; } // no progress possible (loop)
+    visited.add(vkey);
+    // Locate the current position on the optimal path (fallback moves may
+    // diverge, so don't trust path.length).
+    const idx = path.findIndex((p) => p.x === state.x && p.y === state.y);
     const candidates: Direction[] = [];
-    if (next) {
+    if (idx >= 0 && idx + 1 < path.length) {
+      const next = path[idx + 1];
       const dx = next.x - state.x;
       const dy = next.y - state.y;
       const dir: Direction | null =
@@ -43,7 +56,7 @@ export function computerSolve(maze: Maze, tiles: PortTile[], maxSteps = 500): So
         if (!cell.walls[d] && !candidates.includes(d)) candidates.push(d);
       }
     }
-    if (!candidates.length) break;
+    if (!candidates.length) { reason = 'stuck'; break; }
 
     let progressed = false;
     for (const dir of candidates) {
@@ -55,9 +68,12 @@ export function computerSolve(maze: Maze, tiles: PortTile[], maxSteps = 500): So
       }
       // blocked: try next candidate
     }
-    if (!progressed) break;
+    if (!progressed) { reason = 'stuck'; break; }
   }
 
   const won = state.status === 'won';
-  return { moves, attempts: state.attempts, correct: state.correct, won, truncated: !won && guard >= maxSteps };
+  if (won) reason = 'won';
+  else if (!reason) reason = guard >= maxSteps ? 'truncated' : 'stuck';
+  const truncated = !won && reason === 'truncated';
+  return { moves, attempts: state.attempts, correct: state.correct, won, truncated, reason };
 }

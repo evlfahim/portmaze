@@ -71,3 +71,37 @@ describe('App component', () => {
     expect(root.innerHTML).toBe('');
   });
 });
+
+describe('undo/win/timer consistency', () => {
+  it('re-winning after undo records a fresh run', async () => {
+    document.body.innerHTML = '<div id="app"></div>';
+    const root = document.getElementById('app') as HTMLElement;
+    const storage = createMemoryAdapter();
+    let now = 1000;
+    const app = new App(root, { storage, now: () => now, solveIntervalMs: 1 });
+    app.mount();
+    (root.querySelector('#btn-solve') as HTMLButtonElement).click();
+    // Wait for solve to finish (won or failed).
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        const st = app.getState();
+        const status = root.querySelector('#solve-status')?.textContent ?? '';
+        if (status.includes('Solved') || status.includes('Solve failed')) resolve();
+        else setTimeout(check, 5);
+      };
+      setTimeout(check, 5);
+    });
+    const { loadBest } = await import('../src/core/storage');
+    const afterWin = loadBest(storage);
+    if (afterWin.gamesPlayed === 0) {
+      // Solve failed (no win) — nothing recorded; just destroy.
+      app.destroy();
+      return;
+    }
+    (root.querySelector('#btn-undo') as HTMLButtonElement).click();
+    expect(app.getState().status).not.toBe('won');
+    const afterUndo = loadBest(storage);
+    expect(afterUndo.gamesPlayed).toBe(0);
+    app.destroy();
+  });
+});

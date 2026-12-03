@@ -19,6 +19,7 @@ export interface BestRecord {
 }
 
 export const BEST_KEY = 'portmaze.best.v1';
+export const RUNS_KEY = 'portmaze.runs.v1';
 
 export const EMPTY_RECORD: BestRecord = { bestAccuracy: 0, fastestSolveMs: null, gamesPlayed: 0 };
 
@@ -79,6 +80,38 @@ export interface RunResult {
   elapsedMs?: number;
 }
 
+function loadRuns(adapter: StorageAdapter): RunResult[] {
+  try {
+    const raw = adapter.getItem(RUNS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((r) => r && typeof r.accuracy === 'number' && typeof r.won === 'boolean');
+  } catch {
+    return [];
+  }
+}
+
+function saveRuns(adapter: StorageAdapter, runs: RunResult[]): void {
+  try { adapter.setItem(RUNS_KEY, JSON.stringify(runs)); } catch { /* best-effort */ }
+}
+
+function recordFromRuns(runs: RunResult[]): BestRecord {
+  let bestAccuracy = 0;
+  let fastestSolveMs: number | null = null;
+  let gamesPlayed = 0;
+  for (const r of runs) {
+    bestAccuracy = Math.max(bestAccuracy, Math.max(0, Math.min(1, r.accuracy)));
+    if (r.won) {
+      gamesPlayed++;
+      if (typeof r.elapsedMs === 'number' && r.elapsedMs >= 0) {
+        fastestSolveMs = fastestSolveMs === null ? r.elapsedMs : Math.min(fastestSolveMs, r.elapsedMs);
+      }
+    }
+  }
+  return { bestAccuracy, fastestSolveMs, gamesPlayed };
+}
+
 /**
  * Merge a finished run into the stored record.
  * - bestAccuracy: max of previous and current.
@@ -87,19 +120,31 @@ export interface RunResult {
  * Returns the updated record (also saved).
  */
 export function recordRun(adapter: StorageAdapter, result: RunResult): BestRecord {
-  const prev = loadBest(adapter);
-  const next: BestRecord = {
-    bestAccuracy: Math.max(prev.bestAccuracy, Math.max(0, Math.min(1, result.accuracy))),
-    fastestSolveMs: prev.fastestSolveMs,
-    gamesPlayed: prev.gamesPlayed,
-  };
-  if (result.won) {
-    next.gamesPlayed = prev.gamesPlayed + 1;
-    if (typeof result.elapsedMs === 'number' && result.elapsedMs >= 0) {
-      next.fastestSolveMs =
-        prev.fastestSolveMs === null ? result.elapsedMs : Math.min(prev.fastestSolveMs, result.elapsedMs);
+  let runs = loadRuns(adapter);
+  if (runs.length === 0) {
+    // Legacy best record (pre-run-log): seed a synthetic run so revertRun
+    // stays consistent.
+    const prev = loadBest(adapter);
+    if (prev.bestAccuracy > 0 || prev.gamesPlayed > 0) {
+      runs = [{ accuracy: prev.bestAccuracy, won: prev.gamesPlayed > 0, elapsedMs: prev.fastestSolveMs ?? undefined }];
     }
   }
+  runs.push({ accuracy: Math.max(0, Math.min(1, result.accuracy)), won: result.won, elapsedMs: result.elapsedMs });
+  saveRuns(adapter, runs);
+  const next = recordFromRuns(runs);
+  saveBest(adapter, next);
+  return next;
+}
+
+/**
+ * Undo the most recently recorded run (e.g. after an undo-after-win).
+ * Recomputes the best record from the run log. Returns the updated record.
+ */
+export function revertRun(adapter: StorageAdapter): BestRecord {
+  const runs = loadRuns(adapter);
+  runs.pop();
+  saveRuns(adapter, runs);
+  const next = recordFromRuns(runs);
   saveBest(adapter, next);
   return next;
 }

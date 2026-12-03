@@ -94,7 +94,8 @@ Events: `portmaze-win` (detail: `ScoreResult`). Methods: `getState()`, `restart(
 - `assignPorts(maze, seed)` — deterministic entry/exit ports per cell
 - `validatePort(tile, incomingDir)` — is the tile walkable from this side?
 - `createGame(maze, tiles)` / `moveSignal(state, dir)` / `undo(state)` / `togglePause(state)` / `restart(maze, tiles)` / `optimalPath(maze, tiles?)` (port-aware when tiles given)
-- `computerSolve(maze, tiles)` — BFS auto-play; returns move sequence + attempts/correct/won
+- `computerSolve(maze, tiles, maxSteps?)` — BFS auto-play; returns `{ moves, attempts, correct, won, truncated, reason }` where reason is `won | truncated | loop | stuck | no-path`
+- `revertRun(adapter)` — undo the most recently recorded run (used when undoing a win)
 - `scoreRun(state)` / `accuracy(correct, attempts)` / `gradeFor(acc)` — scoring
 - `loadSettings(storage)` / `saveSettings(storage, s)` — settings persistence (injected adapter)
 - `loadBest(adapter)` / `saveBest(adapter, record)` / `recordRun(adapter, result)` / `formatTime(ms)` — best-record persistence

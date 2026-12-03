@@ -3,7 +3,7 @@ import { assignPorts } from '../core/ports';
 import { createGame, moveSignal, undo, togglePause, restart, optimalPathWithPorts, type GameState } from '../core/game';
 import { computerSolve } from '../core/solve';
 import { scoreRun } from '../core/scoring';
-import { createLocalStorageAdapter, recordRun, loadBest, formatTime, type StorageAdapter } from '../core/storage';
+import { createLocalStorageAdapter, recordRun, revertRun, loadBest, formatTime, type StorageAdapter } from '../core/storage';
 import {
   ALGORITHMS, DIFFICULTY_PRESETS, MIN_SIZE, MAX_SIZE,
   loadSettings, saveSettings, normalizeSettings, settingsFromDifficulty,
@@ -241,7 +241,16 @@ export class App {
       if (i >= res.moves.length) {
         this.stopSolve();
         const score = scoreRun(this.state);
-        this.solveStatus.textContent = `Solved: ${Math.round(score.accuracy * 100)}% (${score.grade}) — ${score.correct}/${score.attempts}`;
+        if (res.won) {
+          this.solveStatus.textContent = `Solved: ${Math.round(score.accuracy * 100)}% (${score.grade}) — ${score.correct}/${score.attempts}`;
+        } else {
+          const reason = res.reason === 'truncated' ? 'step bound reached'
+            : res.reason === 'loop' ? 'loop detected'
+            : res.reason === 'no-path' ? 'no port-valid path'
+            : res.reason === 'stuck' ? 'no progress'
+            : 'unknown';
+          this.solveStatus.textContent = `Solve failed (${reason}): ${score.correct}/${score.attempts} correct`;
+        }
         this.draw();
         return;
       }
@@ -253,7 +262,20 @@ export class App {
   private apply(action: InputAction): void {
     switch (action.type) {
       case 'move': this.state = moveSignal(this.state, action.dir); break;
-      case 'undo': this.state = undo(this.state); this.recordedWin = false; break;
+      case 'undo': {
+        const wasWon = this.state.status === 'won';
+        this.state = undo(this.state);
+        if (wasWon) {
+          // Undoing a recorded win: revert the recorded run so re-winning
+          // records a fresh run exactly once.
+          if (this.recordedWin) {
+            revertRun(this.storage);
+            this.recordedWin = false;
+          }
+          this.startTime = this.now();
+        }
+        break;
+      }
       case 'restart': this.state = restart(this.maze, this.tiles); this.hintOn = false; this.recordedWin = false; this.startTime = this.now(); break;
       case 'pause': this.state = togglePause(this.state); break;
       case 'hint': this.hintOn = !this.hintOn; break;

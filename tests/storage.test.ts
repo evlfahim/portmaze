@@ -95,3 +95,24 @@ describe('storage adapter', () => {
     expect(formatTime(65_000)).toBe('1:05');
   });
 });
+
+describe('revertRun', () => {
+  it('reverts the last recorded run and recomputes best record', async () => {
+    const { revertRun } = await import('../src/core/storage');
+    const a = createMemoryAdapter();
+    recordRun(a, { accuracy: 0.8, won: true, elapsedMs: 5000 });
+    recordRun(a, { accuracy: 0.9, won: true, elapsedMs: 3000 });
+    let rec = loadBest(a);
+    expect(rec.gamesPlayed).toBe(2);
+    rec = revertRun(a);
+    expect(rec.gamesPlayed).toBe(1);
+    expect(rec.bestAccuracy).toBe(0.8);
+    expect(rec.fastestSolveMs).toBe(5000);
+  });
+
+  it('revertRun on empty log returns empty record', async () => {
+    const { revertRun } = await import('../src/core/storage');
+    const a = createMemoryAdapter();
+    expect(revertRun(a)).toEqual(EMPTY_RECORD);
+  });
+});
