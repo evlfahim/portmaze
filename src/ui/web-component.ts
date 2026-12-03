@@ -23,6 +23,7 @@ import styleText from '../style.css?raw';
 
 export class PortMazeElement extends HTMLElement {
   private app: App | null = null;
+  private host: HTMLDivElement | null = null;
 
   static get observedAttributes(): string[] {
     return ['seed', 'cols', 'rows', 'algorithm', 'difficulty'];
@@ -30,15 +31,19 @@ export class PortMazeElement extends HTMLElement {
 
   connectedCallback(): void {
     if (this.app) return;
-    const shadow = this.attachShadow({ mode: 'open' });
-    const style = document.createElement('style');
-    style.textContent = styleText;
-    shadow.appendChild(style);
-    const host = document.createElement('div');
-    host.className = 'port-maze-host';
-    shadow.appendChild(host);
-
-    this.app = new App(host, {
+    if (!this.shadowRoot) {
+      const shadow = this.attachShadow({ mode: 'open' });
+      const style = document.createElement('style');
+      style.textContent = styleText;
+      shadow.appendChild(style);
+      const host = document.createElement('div');
+      host.className = 'port-maze-host';
+      shadow.appendChild(host);
+      this.host = host;
+    }
+    this.host = this.host ?? (this.shadowRoot?.querySelector('.port-maze-host') as HTMLDivElement | null) ?? null;
+    if (!this.host) return;
+    this.app = new App(this.host, {
       settings: this.settingsFromAttributes(),
       onWin: (score) => this.dispatchEvent(new CustomEvent<ScoreResult>('portmaze-win', { detail: score, bubbles: true, composed: true })),
     });
@@ -52,10 +57,14 @@ export class PortMazeElement extends HTMLElement {
 
   attributeChangedCallback(): void {
     // Re-create the app when configuration attributes change (after first mount).
-    if (!this.app) return;
+    if (!this.app || !this.host) return;
     this.app.destroy();
     this.app = null;
-    this.connectedCallback();
+    this.app = new App(this.host, {
+      settings: this.settingsFromAttributes(),
+      onWin: (score) => this.dispatchEvent(new CustomEvent<ScoreResult>('portmaze-win', { detail: score, bubbles: true, composed: true })),
+    });
+    this.app.mount();
   }
 
   private settingsFromAttributes(): Partial<Settings> {
