@@ -138,8 +138,12 @@ export function restart(maze: Maze, tiles: PortTile[]): GameState {
   return createGame(maze, tiles);
 }
 
-/** BFS shortest path from start to target through open cells (ignores ports). */
-export function optimalPath(maze: Maze): { x: number; y: number }[] {
+/**
+ * BFS shortest path from start to target. When `tiles` are provided, the path
+ * respects port walkability (entry/exit ports); otherwise it ignores ports.
+ */
+export function optimalPath(maze: Maze, tiles?: PortTile[]): { x: number; y: number }[] {
+  if (tiles) return optimalPathWithPorts(maze, tiles);
   return bfsPath(maze);
 }
 

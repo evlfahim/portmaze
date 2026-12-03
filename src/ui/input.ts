@@ -31,6 +31,8 @@ const KEY_MAP: Record<string, InputAction> = {
   R: { type: 'restart' },
   ' ': { type: 'pause' },
   Escape: { type: 'pause' },
+  p: { type: 'pause' },
+  P: { type: 'pause' },
   h: { type: 'hint' },
   H: { type: 'hint' },
   c: { type: 'solve' },

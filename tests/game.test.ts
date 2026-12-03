@@ -143,6 +143,14 @@ describe('optimalPath', () => {
     expect(path[path.length - 1]).toEqual({ x: 9, y: 9 });
   });
 
+  it('respects port walkability when tiles are provided', () => {
+    const { maze, tiles } = setup();
+    const path = optimalPath(maze, tiles);
+    expect(path.length).toBeGreaterThan(0);
+    expect(path[0]).toEqual({ x: 1, y: 1 });
+    expect(path[path.length - 1]).toEqual({ x: 9, y: 9 });
+  });
+
   it('path is contiguous through open walls', () => {
     const { maze } = setup();
     const path = optimalPath(maze);

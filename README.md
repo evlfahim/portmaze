@@ -93,7 +93,7 @@ Events: `portmaze-win` (detail: `ScoreResult`). Methods: `getState()`, `restart(
 - `generateMaze({ cols, rows, algorithm, seed })` — procedural maze (odd dimensions)
 - `assignPorts(maze, seed)` — deterministic entry/exit ports per cell
 - `validatePort(tile, incomingDir)` — is the tile walkable from this side?
-- `createGame(maze, tiles)` / `moveSignal(state, dir)` / `undo(state)` / `togglePause(state)` / `restart(maze, tiles)` / `optimalPath(maze)`
+- `createGame(maze, tiles)` / `moveSignal(state, dir)` / `undo(state)` / `togglePause(state)` / `restart(maze, tiles)` / `optimalPath(maze, tiles?)` (port-aware when tiles given)
 - `computerSolve(maze, tiles)` — BFS auto-play; returns move sequence + attempts/correct/won
 - `scoreRun(state)` / `accuracy(correct, attempts)` / `gradeFor(acc)` — scoring
 - `loadSettings(storage)` / `saveSettings(storage, s)` — settings persistence (injected adapter)

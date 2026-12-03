@@ -19,6 +19,8 @@ describe('keyToAction', () => {
     expect(keyToAction('r')).toEqual({ type: 'restart' });
     expect(keyToAction(' ')).toEqual({ type: 'pause' });
     expect(keyToAction('h')).toEqual({ type: 'hint' });
+    expect(keyToAction('p')).toEqual({ type: 'pause' });
+    expect(keyToAction('P')).toEqual({ type: 'pause' });
   });
   it('returns null for unmapped keys', () => {
     expect(keyToAction('x')).toBeNull();
