@@ -35,7 +35,7 @@ Core engine (maze gen, port validation, accuracy scoring) lives in `src/core/` w
 - [x] 2. Write core maze generator (DFS/Prim/Recursive Division) with seeded RNG; add unit tests for connectivity and odd dimensions
 - [x] 3. Implement port model: each tile has entry/exit directions; write `validatePort(tile, incomingDir)` with unit tests
 - [x] 4. Implement signal-routing game loop: move signal, block/bounce on misaligned ports, track attempts and correct connections
-- [ ] 5. Implement accuracy scoring: accuracy = correct ports / total attempts; per-level grade; unit tests
+- [x] 5. Implement accuracy scoring: accuracy = correct ports / total attempts; per-level grade; unit tests
 - [ ] 6. Build canvas renderer: draw maze, ports, signal, and accuracy HUD; responsive resize
 - [ ] 7. Add input handling: arrow keys, click/touch, undo, restart, pause, hint (optimal path via BFS)
 - [ ] 8. Add computer-solve mode: BFS path playback with accuracy readout
