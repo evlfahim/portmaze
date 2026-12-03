@@ -1,6 +1,6 @@
 import { generateMaze } from '../core/maze';
 import { assignPorts } from '../core/ports';
-import { createGame, moveSignal, undo, togglePause, restart, optimalPath, type GameState } from '../core/game';
+import { createGame, moveSignal, undo, togglePause, restart, optimalPathWithPorts, type GameState } from '../core/game';
 import { computerSolve } from '../core/solve';
 import { scoreRun } from '../core/scoring';
 import { createLocalStorageAdapter, recordRun, loadBest, formatTime, type StorageAdapter } from '../core/storage';
@@ -211,7 +211,7 @@ export class App {
       recordRun(this.storage, { accuracy: score.accuracy, won: true, elapsedMs: this.now() - this.startTime });
       this.onWin?.(score);
     }
-    renderToCanvas(this.canvas, this.state, this.hintOn ? { hintPath: optimalPath(this.state.maze) } : {});
+    renderToCanvas(this.canvas, this.state, this.hintOn ? { hintPath: optimalPathWithPorts(this.state.maze, this.tiles) } : {});
     this.updateBest();
     this.btnPause.textContent = this.state.status === 'paused' ? 'Resume' : 'Pause';
     this.btnHint.classList.toggle('active', this.hintOn);

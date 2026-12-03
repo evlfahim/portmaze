@@ -190,6 +190,48 @@ export function neighborsOf(maze: Maze, cell: Cell): { cell: Cell; dir: 'N' | 'E
   return neighbors(maze.cells, cell);
 }
 
+/** BFS shortest path from start (1,1) to target (cols-2, rows-2) through open walls. */
+export function bfsPath(maze: Maze): { x: number; y: number }[] {
+  const start = { x: 1, y: 1 };
+  const target = { x: maze.cols - 2, y: maze.rows - 2 };
+  const key = (x: number, y: number) => `${x},${y}`;
+  const prev = new Map<string, string | null>();
+  const queue = [start];
+  prev.set(key(start.x, start.y), null);
+  const dirs: { dir: 'N' | 'E' | 'S' | 'W'; dx: number; dy: number }[] = [
+    { dir: 'N', dx: 0, dy: -2 },
+    { dir: 'E', dx: 2, dy: 0 },
+    { dir: 'S', dx: 0, dy: 2 },
+    { dir: 'W', dx: -2, dy: 0 },
+  ];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    if (cur.x === target.x && cur.y === target.y) break;
+    const cell = cellAt(maze, cur.x, cur.y);
+    if (!cell) continue;
+    for (const { dir, dx, dy } of dirs) {
+      if (cell.walls[dir]) continue;
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      const nk = key(nx, ny);
+      if (prev.has(nk)) continue;
+      if (!cellAt(maze, nx, ny)) continue;
+      prev.set(nk, key(cur.x, cur.y));
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  const tk = key(target.x, target.y);
+  if (!prev.has(tk)) return [];
+  const path: { x: number; y: number }[] = [];
+  let cur: string | null = tk;
+  while (cur) {
+    const [x, y] = cur.split(',').map(Number);
+    path.unshift({ x, y });
+    cur = prev.get(cur) ?? null;
+  }
+  return path;
+}
+
 export function isConnected(maze: Maze): boolean {
   const start = maze.cells[1][1];
   if (!start) return false;

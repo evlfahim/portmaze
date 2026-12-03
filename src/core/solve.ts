@@ -1,4 +1,4 @@
-import { createGame, moveSignal, optimalPath, type GameState } from './game';
+import { createGame, moveSignal, optimalPathWithPorts, type GameState } from './game';
 import { cellAt } from './maze';
 import type { Maze } from './maze';
 import type { PortTile, Direction } from './ports';
@@ -9,18 +9,21 @@ export interface SolveResult {
   attempts: number;
   correct: number;
   won: boolean;
+  /** True when the solve ended because it hit maxSteps without winning. */
+  truncated: boolean;
 }
 
 const DIRS: Direction[] = ['N', 'E', 'S', 'W'];
 
 /**
- * Computer-solve: follow the BFS optimal path (ignoring ports); when the
- * path direction is blocked (wall or port mismatch), fall back to other open
- * directions. Returns the full sequence of attempts.
+ * Computer-solve: follow the port-aware BFS optimal path; when the path
+ * direction is blocked (wall, entry or exit port mismatch), fall back to other
+ * open directions. Bounded by maxSteps; returns won=false with truncated=true
+ * when the bound is hit.
  */
-export function computerSolve(maze: Maze, tiles: PortTile[], maxSteps = 2000): SolveResult {
+export function computerSolve(maze: Maze, tiles: PortTile[], maxSteps = 500): SolveResult {
   let state: GameState = createGame(maze, tiles);
-  const path = optimalPath(maze);
+  const path = optimalPathWithPorts(maze, tiles);
   const moves: Direction[] = [];
   let guard = 0;
 
@@ -55,5 +58,6 @@ export function computerSolve(maze: Maze, tiles: PortTile[], maxSteps = 2000): S
     if (!progressed) break;
   }
 
-  return { moves, attempts: state.attempts, correct: state.correct, won: state.status === 'won' };
+  const won = state.status === 'won';
+  return { moves, attempts: state.attempts, correct: state.correct, won, truncated: !won && guard >= maxSteps };
 }

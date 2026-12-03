@@ -1,6 +1,6 @@
 import type { Maze } from './maze';
-import { cellAt } from './maze';
-import { OPPOSITE, validatePort, type Direction, type PortTile } from './ports';
+import { cellAt, bfsPath } from './maze';
+import { OPPOSITE, validatePort, exitAllows, type Direction, type PortTile } from './ports';
 
 export type GameStatus = 'playing' | 'paused' | 'won';
 
@@ -21,7 +21,7 @@ export interface GameState {
   /** Target cell (bottom-right cell). */
   target: { x: number; y: number };
   /** Last move result for UI feedback. */
-  lastResult: 'correct' | 'blocked-wall' | 'blocked-port' | 'ignored' | null;
+  lastResult: 'correct' | 'blocked-wall' | 'blocked-port' | 'blocked-exit' | 'ignored' | null;
 }
 
 const DELTA: Record<Direction, { dx: number; dy: number }> = {
@@ -97,6 +97,15 @@ export function moveSignal(state: GameState, dir: Direction): GameState {
     return next;
   }
 
+  // Exit port of the *current* cell constrains which directions the signal may
+  // leave through. The target cell is exempt (reaching it wins).
+  const curTile = tileAt(state.tiles, state.x, state.y);
+  const isTarget = nx === state.target.x && ny === state.target.y;
+  if (!isTarget && curTile && !exitAllows(curTile, dir)) {
+    next.lastResult = 'blocked-exit';
+    return next;
+  }
+
   next.x = nx;
   next.y = ny;
   next.incoming = incomingDir;
@@ -131,12 +140,21 @@ export function restart(maze: Maze, tiles: PortTile[]): GameState {
 
 /** BFS shortest path from start to target through open cells (ignores ports). */
 export function optimalPath(maze: Maze): { x: number; y: number }[] {
+  return bfsPath(maze);
+}
+
+/**
+ * BFS shortest path from start to target that respects port walkability:
+ * a cell is entered only from its entry side, and left only through its exit
+ * side. Returns [] when no port-valid path exists.
+ */
+export function optimalPathWithPorts(maze: Maze, tiles: PortTile[]): { x: number; y: number }[] {
   const start = { x: 1, y: 1 };
   const target = { x: maze.cols - 2, y: maze.rows - 2 };
-  const key = (x: number, y: number) => `${x},${y}`;
+  const key = (x: number, y: number, incoming: Direction | null) => `${x},${y},${incoming ?? 'start'}`;
   const prev = new Map<string, string | null>();
-  const queue = [start];
-  prev.set(key(start.x, start.y), null);
+  const queue: { x: number; y: number; incoming: Direction | null }[] = [{ x: start.x, y: start.y, incoming: null }];
+  prev.set(key(start.x, start.y, null), null);
   const dirs: { dir: Direction; dx: number; dy: number }[] = [
     { dir: 'N', dx: 0, dy: -2 },
     { dir: 'E', dx: 2, dy: 0 },
@@ -145,28 +163,40 @@ export function optimalPath(maze: Maze): { x: number; y: number }[] {
   ];
   while (queue.length) {
     const cur = queue.shift()!;
-    if (cur.x === target.x && cur.y === target.y) break;
+    if (cur.x === target.x && cur.y === target.y) {
+      // reconstruct
+      const path: { x: number; y: number }[] = [];
+      let k: string | null = key(cur.x, cur.y, cur.incoming);
+      while (k) {
+        const [x, y] = k.split(',').map(Number);
+        path.unshift({ x, y });
+        const p = prev.get(k);
+        if (!p) break;
+        k = p;
+      }
+      return path;
+    }
     const cell = cellAt(maze, cur.x, cur.y);
     if (!cell) continue;
+    const curTile = tileAt(tiles, cur.x, cur.y);
     for (const { dir, dx, dy } of dirs) {
       if (cell.walls[dir]) continue;
+      // exit port of current cell must allow this direction (target exempt)
       const nx = cur.x + dx;
       const ny = cur.y + dy;
-      const nk = key(nx, ny);
+      const isTarget = nx === target.x && ny === target.y;
+      if (!isTarget && curTile && !exitAllows(curTile, dir)) continue;
+      const next = cellAt(maze, nx, ny);
+      if (!next) continue;
+      const nextTile = tileAt(tiles, nx, ny);
+      if (!nextTile) continue;
+      const incomingDir = OPPOSITE[dir];
+      if (!validatePort(nextTile, incomingDir)) continue;
+      const nk = key(nx, ny, incomingDir);
       if (prev.has(nk)) continue;
-      if (!cellAt(maze, nx, ny)) continue;
-      prev.set(nk, key(cur.x, cur.y));
-      queue.push({ x: nx, y: ny });
+      prev.set(nk, key(cur.x, cur.y, cur.incoming));
+      queue.push({ x: nx, y: ny, incoming: incomingDir });
     }
   }
-  const tk = key(target.x, target.y);
-  if (!prev.has(tk)) return [];
-  const path: { x: number; y: number }[] = [];
-  let cur: string | null = tk;
-  while (cur) {
-    const [x, y] = cur.split(',').map(Number);
-    path.unshift({ x, y });
-    cur = prev.get(cur) ?? null;
-  }
-  return path;
+  return [];
 }
