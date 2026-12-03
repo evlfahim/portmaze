@@ -1,6 +1,8 @@
 import { generateMaze } from './core/maze';
 import { assignPorts } from './core/ports';
 import { createGame, moveSignal, undo, togglePause, restart, optimalPath, type GameState } from './core/game';
+import { computerSolve } from './core/solve';
+import { scoreRun } from './core/scoring';
 import { renderToCanvas, computeLayout, type Layout } from './ui/renderer';
 import { keyToAction, tapDirection, type InputAction } from './ui/input';
 
@@ -14,6 +16,8 @@ if (app) {
         <button id="btn-restart" title="Restart (R)">Restart</button>
         <button id="btn-pause" title="Pause (Space)">Pause</button>
         <button id="btn-hint" title="Hint (H)">Hint</button>
+        <button id="btn-solve" title="Computer solve (C)">Solve</button>
+        <span id="solve-status" class="solve-status"></span>
       </div>
     </div>`;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -21,11 +25,15 @@ if (app) {
   const btnRestart = document.getElementById('btn-restart') as HTMLButtonElement;
   const btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
   const btnHint = document.getElementById('btn-hint') as HTMLButtonElement;
+  const btnSolve = document.getElementById('btn-solve') as HTMLButtonElement;
+  const solveStatus = document.getElementById('solve-status') as HTMLSpanElement;
 
   const maze = generateMaze({ cols: 21, rows: 21, algorithm: 'dfs', seed: 42 });
   const tiles = assignPorts(maze, 42);
   let state: GameState = createGame(maze, tiles);
   let hintOn = false;
+  let solving = false;
+  let solveTimer: number | null = null;
 
   const layout = (): Layout => {
     const rect = canvas.getBoundingClientRect();
@@ -36,7 +44,37 @@ if (app) {
     renderToCanvas(canvas, state, hintOn ? { hintPath: optimalPath(state.maze) } : {});
     btnPause.textContent = state.status === 'paused' ? 'Resume' : 'Pause';
     btnHint.classList.toggle('active', hintOn);
-    btnUndo.disabled = state.history.length === 0;
+    btnUndo.disabled = state.history.length === 0 || solving;
+    btnSolve.disabled = solving;
+  };
+
+  const stopSolve = () => {
+    if (solveTimer !== null) { window.clearInterval(solveTimer); solveTimer = null; }
+    solving = false;
+  };
+
+  const startSolve = () => {
+    if (solving) return;
+    stopSolve();
+    state = restart(maze, tiles);
+    hintOn = false;
+    const res = computerSolve(maze, tiles);
+    let i = 0;
+    solving = true;
+    btnSolve.disabled = true;
+    solveStatus.textContent = 'Solving…';
+    draw();
+    solveTimer = window.setInterval(() => {
+      if (i >= res.moves.length) {
+        stopSolve();
+        const score = scoreRun(state);
+        solveStatus.textContent = `Solved: ${Math.round(score.accuracy * 100)}% (${score.grade}) — ${score.correct}/${score.attempts}`;
+        draw();
+        return;
+      }
+      state = moveSignal(state, res.moves[i++]);
+      draw();
+    }, 120);
   };
 
   const apply = (action: InputAction) => {
@@ -46,6 +84,7 @@ if (app) {
       case 'restart': state = restart(maze, tiles); hintOn = false; break;
       case 'pause': state = togglePause(state); break;
       case 'hint': hintOn = !hintOn; break;
+      case 'solve': startSolve(); return;
     }
     draw();
   };
@@ -70,7 +109,9 @@ if (app) {
   btnRestart.addEventListener('click', () => apply({ type: 'restart' }));
   btnPause.addEventListener('click', () => apply({ type: 'pause' }));
   btnHint.addEventListener('click', () => apply({ type: 'hint' }));
+  btnSolve.addEventListener('click', () => startSolve());
 
   window.addEventListener('resize', draw);
+  window.addEventListener('beforeunload', stopSolve);
   draw();
 }

@@ -7,7 +7,8 @@ export type InputAction =
   | { type: 'undo' }
   | { type: 'restart' }
   | { type: 'pause' }
-  | { type: 'hint' };
+  | { type: 'hint' }
+  | { type: 'solve' };
 
 const KEY_MAP: Record<string, InputAction> = {
   ArrowUp: { type: 'move', dir: 'N' },
@@ -32,6 +33,8 @@ const KEY_MAP: Record<string, InputAction> = {
   Escape: { type: 'pause' },
   h: { type: 'hint' },
   H: { type: 'hint' },
+  c: { type: 'solve' },
+  C: { type: 'solve' },
 };
 
 /** Map a keyboard event key to an action, or null if unmapped. */

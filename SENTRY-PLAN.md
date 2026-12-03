@@ -38,7 +38,7 @@ Core engine (maze gen, port validation, accuracy scoring) lives in `src/core/` w
 - [x] 5. Implement accuracy scoring: accuracy = correct ports / total attempts; per-level grade; unit tests
 - [x] 6. Build canvas renderer: draw maze, ports, signal, and accuracy HUD; responsive resize
 - [x] 7. Add input handling: arrow keys, click/touch, undo, restart, pause, hint (optimal path via BFS)
-- [ ] 8. Add computer-solve mode: BFS path playback with accuracy readout
+- [x] 8. Add computer-solve mode: BFS path playback with accuracy readout
 - [ ] 9. Add localStorage persistence for best accuracy and fastest solve; unit-test the storage adapter
 - [ ] 10. Add difficulty/size/algorithm settings panel (11–99 odd dims, 3 algorithms)
 - [ ] 11. Wire settings + game loop into a single `App` component; verify full playthrough manually
