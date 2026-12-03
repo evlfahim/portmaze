@@ -31,7 +31,7 @@ TypeScript + Vite + plain Canvas (no paid services, no heavy engine); core logic
 Core engine (maze gen, port validation, accuracy scoring) lives in `src/core/` with zero DOM dependencies and a clean exported API (`generateMaze`, `validatePort`, `scoreRun`). To wrap as a plugin: expose it as an ES module/npm package, or embed the canvas app in an iframe/Web Component (`<port-maze>`) inside any host page; the host passes a seed and receives accuracy events via callbacks.
 
 ## Steps
-- [ ] 1. Initialize project: npm init, install Vite + TypeScript + Vitest, add `npm test` script
+- [x] 1. Initialize project: npm init, install Vite + TypeScript + Vitest, add `npm test` script
 - [ ] 2. Write core maze generator (DFS/Prim/Recursive Division) with seeded RNG; add unit tests for connectivity and odd dimensions
 - [ ] 3. Implement port model: each tile has entry/exit directions; write `validatePort(tile, incomingDir)` with unit tests
 - [ ] 4. Implement signal-routing game loop: move signal, block/bounce on misaligned ports, track attempts and correct connections
