@@ -32,7 +32,7 @@ Core engine (maze gen, port validation, accuracy scoring) lives in `src/core/` w
 
 ## Steps
 - [x] 1. Initialize project: npm init, install Vite + TypeScript + Vitest, add `npm test` script
-- [ ] 2. Write core maze generator (DFS/Prim/Recursive Division) with seeded RNG; add unit tests for connectivity and odd dimensions
+- [x] 2. Write core maze generator (DFS/Prim/Recursive Division) with seeded RNG; add unit tests for connectivity and odd dimensions
 - [ ] 3. Implement port model: each tile has entry/exit directions; write `validatePort(tile, incomingDir)` with unit tests
 - [ ] 4. Implement signal-routing game loop: move signal, block/bounce on misaligned ports, track attempts and correct connections
 - [ ] 5. Implement accuracy scoring: accuracy = correct ports / total attempts; per-level grade; unit tests
