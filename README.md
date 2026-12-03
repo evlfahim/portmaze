@@ -1,30 +1,40 @@
 # PortMaze
 
-A browser maze where every tile is a source port: you win by routing a signal through accurately-aligned ports, and only tiles whose ports match your incoming direction are walkable.
+**A browser maze where every tile is a source port: you win by routing a signal through accurately-aligned ports — and only tiles whose ports match your incoming direction are walkable.**
 
-## Why it is better than generic mazes
+![PortMaze desktop](docs/screenshots/desktop.png)
 
-- **Port accuracy is the mechanic**, not just pathfinding — each tile has an entry/exit port, and a tile is walkable only when your incoming direction matches its port.
-- **Deterministic & testable** — seeded RNG, pure TypeScript core with zero DOM dependencies, and a full unit-test suite.
-- **Web-native** — runs in any browser with no engine or app-store dependency; ships as an ES module / Web Component plugin.
+![PortMaze mobile](docs/screenshots/mobile.png)
+
+## Why it's better than the alternatives
+
+| Alternative | What it does | What PortMaze adds |
+| --- | --- | --- |
+| Astray (WebGL/Box2D physics maze) | Physics-driven maze | Lighter, deterministic, and port accuracy — not physics — is the core mechanic |
+| pblinux/maze (Flutter custom painter) | Flutter maze | Runs in any browser with zero app-store/engine dependency |
+| richenyunqi/Maze-game (Java desktop) | Desktop maze | Web-native, with algorithm choice and a live accuracy score |
+| Dobiasd/Maze (mouse precision) | Click-precision maze | Port-alignment logic on top of precision, not just click accuracy |
+| microsoft/Windows-appsample-marble-maze (3D DirectX) | 3D marble maze | 2D, fast, and portable as a plugin |
+| knightyun/maze-game (static HTML) | Static online maze | A testable, seeded core engine with scoring and persistence |
 
 ## Features
 
-- Procedural maze generation (DFS, Prim, Recursive Division) with seedable RNG
-- Port-accuracy mechanic: entry/exit ports per tile; misaligned ports block the signal
-- Signal-routing gameplay with undo / restart / pause / hint (optimal path via BFS)
+- Procedural maze generation (DFS, Prim, Recursive Division) with seedable RNG for reproducible levels
+- Port-accuracy mechanic: each tile has an entry/exit port; a tile is walkable only when your incoming direction matches its port
+- Signal-routing gameplay: move the signal tile-to-tile; misaligned ports block the signal
 - Live accuracy meter: correct port connections / total attempts, with per-level grade (S–F)
 - Difficulty levels and maze sizes (odd dimensions, 11–99)
-- Computer-solve mode: BFS auto-play with live accuracy readout
+- Undo / restart / pause / hint (optimal path via BFS)
+- Computer-solve mode: BFS auto-play with a live accuracy readout
 - Score persistence via localStorage (best accuracy, fastest solve, games won)
 - Keyboard + touch/click input, responsive canvas rendering
-- Headless core engine (`src/core/`) with a clean exported API
+- Headless core engine (`src/core/`) with zero DOM dependencies and a full unit-test suite
 
 ## Requirements
 
 - Node.js 20+ (developed on Node 22)
 
-## Run locally
+## Install and run
 
 ```bash
 npm install
@@ -38,7 +48,7 @@ npm run build      # type-checks (tsc --noEmit) then bundles with Vite
 npm run preview    # serve the production build locally
 ```
 
-## Run tests
+## Tests
 
 ```bash
 npm test           # vitest run (full suite)
