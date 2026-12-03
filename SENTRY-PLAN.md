@@ -44,3 +44,7 @@ Core engine (maze gen, port validation, accuracy scoring) lives in `src/core/` w
 - [x] 11. Wire settings + game loop into a single `App` component; verify full playthrough manually
 - [x] 12. Extract core into a plugin-ready module (`src/core/index.ts`) with documented API and a Web Component wrapper
 - [x] 13. Write README: how to run locally, how to run tests, how to embed/wrap as a plugin
+- [ ] 14. Redesign port validation so a maze is solvable (e.g., constrain entry ports to the maze path or make exit ports constrain movement) and verify win rate across seeds.
+- [ ] 15. Fix Web Component double attachShadow in attributeChangedCallback/connectedCallback and add a regression test for attribute changes after mount.
+- [ ] 16. Align input handling with README (add P for pause or fix docs) and make hint/optimalPath respect port walkability.
+- [ ] 17. Make computerSolve fail cleanly (bounded playback, clear won=false signal) and fix undo/win/timer recording so re-winning after undo is consistent.
