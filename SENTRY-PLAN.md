@@ -42,5 +42,5 @@ Core engine (maze gen, port validation, accuracy scoring) lives in `src/core/` w
 - [x] 9. Add localStorage persistence for best accuracy and fastest solve; unit-test the storage adapter
 - [x] 10. Add difficulty/size/algorithm settings panel (11–99 odd dims, 3 algorithms)
 - [x] 11. Wire settings + game loop into a single `App` component; verify full playthrough manually
-- [ ] 12. Extract core into a plugin-ready module (`src/core/index.ts`) with documented API and a Web Component wrapper
+- [x] 12. Extract core into a plugin-ready module (`src/core/index.ts`) with documented API and a Web Component wrapper
 - [ ] 13. Write README: how to run locally, how to run tests, how to embed/wrap as a plugin

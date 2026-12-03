@@ -18,6 +18,10 @@ export interface AppOptions {
   solveIntervalMs?: number;
   /** Injectable clock for tests. */
   now?: () => number;
+  /** Override settings (merged over stored settings). */
+  settings?: Partial<Settings>;
+  /** Called once when the game is won (after persistence). */
+  onWin?: (score: import('../core/scoring').ScoreResult) => void;
 }
 
 /**
@@ -29,6 +33,7 @@ export class App {
   private storage: StorageAdapter;
   private solveIntervalMs: number;
   private now: () => number;
+  private onWin?: (score: import('../core/scoring').ScoreResult) => void;
 
   private canvas!: HTMLCanvasElement;
   private btnUndo!: HTMLButtonElement;
@@ -68,7 +73,10 @@ export class App {
     this.storage = opts.storage ?? createLocalStorageAdapter();
     this.solveIntervalMs = opts.solveIntervalMs ?? 120;
     this.now = opts.now ?? (() => Date.now());
-    this.settings = loadSettings(this.storage);
+    this.onWin = opts.onWin;
+    this.settings = opts.settings
+      ? normalizeSettings({ ...loadSettings(this.storage), ...opts.settings })
+      : loadSettings(this.storage);
     this.maze = generateMaze({ cols: this.settings.cols, rows: this.settings.rows, algorithm: this.settings.algorithm, seed: this.settings.seed });
     this.tiles = assignPorts(this.maze, this.settings.seed);
     this.state = createGame(this.maze, this.tiles);
@@ -175,6 +183,17 @@ export class App {
 
   getSettings(): Settings { return { ...this.settings }; }
 
+  /** Restart the current maze (fresh game, same settings). */
+  restart(): void {
+    this.stopSolve();
+    this.state = restart(this.maze, this.tiles);
+    this.hintOn = false;
+    this.recordedWin = false;
+    this.startTime = this.now();
+    this.solveStatus.textContent = '';
+    this.draw();
+  }
+
   private layout(): Layout {
     const rect = this.canvas.getBoundingClientRect();
     return computeLayout(rect.width, rect.height, this.maze.cols, this.maze.rows);
@@ -190,6 +209,7 @@ export class App {
       this.recordedWin = true;
       const score = scoreRun(this.state);
       recordRun(this.storage, { accuracy: score.accuracy, won: true, elapsedMs: this.now() - this.startTime });
+      this.onWin?.(score);
     }
     renderToCanvas(this.canvas, this.state, this.hintOn ? { hintPath: optimalPath(this.state.maze) } : {});
     this.updateBest();

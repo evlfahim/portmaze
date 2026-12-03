@@ -2,7 +2,7 @@
   "name": "portmaze",
   "version": "1.0.0",
   "description": "PortMaze: browser maze where source-port accuracy decides which tiles are walkable",
-  "main": "index.js",
+  "main": "src/core/index.ts",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -18,5 +18,16 @@
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "module": "src/core/index.ts",
+  "exports": {
+    ".": "./src/core/index.ts",
+    "./core": "./src/core/index.ts",
+    "./web-component": "./src/ui/web-component.ts"
+  },
+  "types": "src/core/index.ts",
+  "files": [
+    "src/core",
+    "src/ui/web-component.ts"
+  ]
 }
