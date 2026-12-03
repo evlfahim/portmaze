@@ -3,6 +3,7 @@ import { assignPorts } from './core/ports';
 import { createGame, moveSignal, undo, togglePause, restart, optimalPath, type GameState } from './core/game';
 import { computerSolve } from './core/solve';
 import { scoreRun } from './core/scoring';
+import { createLocalStorageAdapter, recordRun, loadBest, formatTime } from './core/storage';
 import { renderToCanvas, computeLayout, type Layout } from './ui/renderer';
 import { keyToAction, tapDirection, type InputAction } from './ui/input';
 
@@ -18,6 +19,7 @@ if (app) {
         <button id="btn-hint" title="Hint (H)">Hint</button>
         <button id="btn-solve" title="Computer solve (C)">Solve</button>
         <span id="solve-status" class="solve-status"></span>
+        <span id="best-status" class="solve-status"></span>
       </div>
     </div>`;
   const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -27,6 +29,10 @@ if (app) {
   const btnHint = document.getElementById('btn-hint') as HTMLButtonElement;
   const btnSolve = document.getElementById('btn-solve') as HTMLButtonElement;
   const solveStatus = document.getElementById('solve-status') as HTMLSpanElement;
+  const bestStatus = document.getElementById('best-status') as HTMLSpanElement;
+  const storage = createLocalStorageAdapter();
+  let startTime = Date.now();
+  let recordedWin = false;
 
   const maze = generateMaze({ cols: 21, rows: 21, algorithm: 'dfs', seed: 42 });
   const tiles = assignPorts(maze, 42);
@@ -40,8 +46,19 @@ if (app) {
     return computeLayout(rect.width, rect.height, maze.cols, maze.rows);
   };
 
+  const updateBest = () => {
+    const rec = loadBest(storage);
+    bestStatus.textContent = `Best: ${Math.round(rec.bestAccuracy * 100)}% · Fastest: ${formatTime(rec.fastestSolveMs)} · Won: ${rec.gamesPlayed}`;
+  };
+
   const draw = () => {
+    if (state.status === 'won' && !recordedWin) {
+      recordedWin = true;
+      const score = scoreRun(state);
+      recordRun(storage, { accuracy: score.accuracy, won: true, elapsedMs: Date.now() - startTime });
+    }
     renderToCanvas(canvas, state, hintOn ? { hintPath: optimalPath(state.maze) } : {});
+    updateBest();
     btnPause.textContent = state.status === 'paused' ? 'Resume' : 'Pause';
     btnHint.classList.toggle('active', hintOn);
     btnUndo.disabled = state.history.length === 0 || solving;
@@ -58,6 +75,8 @@ if (app) {
     stopSolve();
     state = restart(maze, tiles);
     hintOn = false;
+    recordedWin = false;
+    startTime = Date.now();
     const res = computerSolve(maze, tiles);
     let i = 0;
     solving = true;
@@ -80,8 +99,8 @@ if (app) {
   const apply = (action: InputAction) => {
     switch (action.type) {
       case 'move': state = moveSignal(state, action.dir); break;
-      case 'undo': state = undo(state); break;
-      case 'restart': state = restart(maze, tiles); hintOn = false; break;
+      case 'undo': state = undo(state); recordedWin = false; break;
+      case 'restart': state = restart(maze, tiles); hintOn = false; recordedWin = false; startTime = Date.now(); break;
       case 'pause': state = togglePause(state); break;
       case 'hint': hintOn = !hintOn; break;
       case 'solve': startSolve(); return;
